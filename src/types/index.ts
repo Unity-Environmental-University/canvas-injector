@@ -323,7 +323,7 @@ export interface CanvasApiResponse<T = unknown> {
 export interface ChromeExtensionContext {
   type: 'chrome-extension';
   storageKey: string;
-  messagePort?: chrome.runtime.Port;
+  messagePort?: unknown; // chrome.runtime.Port
 }
 
 /**

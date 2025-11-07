@@ -37,6 +37,17 @@ interface HttpClient {
 }
 
 /**
+ * Convert Headers to plain object
+ */
+function headersToObject(headers: Headers): Record<string, string> {
+  const obj: Record<string, string> = {};
+  headers.forEach((value, key) => {
+    obj[key] = value;
+  });
+  return obj;
+}
+
+/**
  * Create HTTP client for Node.js environment (using fetch)
  */
 function createNodeHttpClient(config: CanvasApiConfig): HttpClient {
@@ -49,12 +60,11 @@ function createNodeHttpClient(config: CanvasApiConfig): HttpClient {
           'Content-Type': 'application/json',
           ...options?.headers,
         },
-        timeout: options?.timeout || config.timeout || 30000,
       });
       return {
         status: response.status,
         data: (await response.json()) as T,
-        headers: Object.fromEntries(response.headers.entries()),
+        headers: headersToObject(response.headers),
       };
     },
 
@@ -67,12 +77,11 @@ function createNodeHttpClient(config: CanvasApiConfig): HttpClient {
           ...options?.headers,
         },
         body: JSON.stringify(data),
-        timeout: options?.timeout || config.timeout || 30000,
       });
       return {
         status: response.status,
         data: (await response.json()) as T,
-        headers: Object.fromEntries(response.headers.entries()),
+        headers: headersToObject(response.headers),
       };
     },
 
@@ -85,12 +94,11 @@ function createNodeHttpClient(config: CanvasApiConfig): HttpClient {
           ...options?.headers,
         },
         body: JSON.stringify(data),
-        timeout: options?.timeout || config.timeout || 30000,
       });
       return {
         status: response.status,
         data: (await response.json()) as T,
-        headers: Object.fromEntries(response.headers.entries()),
+        headers: headersToObject(response.headers),
       };
     },
 
@@ -102,12 +110,11 @@ function createNodeHttpClient(config: CanvasApiConfig): HttpClient {
           'Content-Type': 'application/json',
           ...options?.headers,
         },
-        timeout: options?.timeout || config.timeout || 30000,
       });
       return {
         status: response.status,
         data: (await response.json()) as T,
-        headers: Object.fromEntries(response.headers.entries()),
+        headers: headersToObject(response.headers),
       };
     },
 
@@ -120,12 +127,11 @@ function createNodeHttpClient(config: CanvasApiConfig): HttpClient {
           ...options?.headers,
         },
         body: JSON.stringify(data),
-        timeout: options?.timeout || config.timeout || 30000,
       });
       return {
         status: response.status,
         data: (await response.json()) as T,
-        headers: Object.fromEntries(response.headers.entries()),
+        headers: headersToObject(response.headers),
       };
     },
   };
