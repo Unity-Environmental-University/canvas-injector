@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.tsbuildinfo
+*.js
+*.d.ts
+*.js.map
+*.d.ts.map
+.DS_Store
+.env
+.env.local
+coverage/
+.nyc_output/
+.idea/
+*.swp
+*.swo
+*~
