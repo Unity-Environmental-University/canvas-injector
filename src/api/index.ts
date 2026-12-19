@@ -383,19 +383,21 @@ export class CanvasApiClient {
     try {
       // Update course settings
       if (courseData.course) {
-        await this.updateCourse(courseId, {
+        const updated = await this.updateCourse(courseId, {
           name: courseData.course.name,
           course_code: courseData.course.course_code,
           default_view: courseData.course.default_view,
           public_syllabus: courseData.course.public_syllabus,
           is_public: courseData.course.is_public,
         });
+        assertUploadSuccess(updated, 'Update course');
       }
 
       // Create modules
       const moduleMap = new Map<string, unknown>();
       for (const module of courseData.modules) {
         const created = await this.createModule(courseId, module);
+        assertUploadSuccess(created, `Create module "${module.name}"`);
         moduleMap.set(module.id, created.data);
         result.created.modules++;
       }
@@ -403,12 +405,14 @@ export class CanvasApiClient {
       // Create assignments
       for (const assignment of courseData.assignments) {
         const created = await this.createAssignment(courseId, assignment);
+        assertUploadSuccess(created, `Create assignment "${assignment.name}"`);
         result.created.assignments++;
       }
 
       // Create pages
       for (const page of courseData.pages) {
         const created = await this.createPage(courseId, page);
+        assertUploadSuccess(created, `Create page "${page.title}"`);
         result.created.pages++;
       }
 
@@ -448,6 +452,14 @@ export class CanvasApiClient {
 // BATCH OPERATIONS
 // ============================================================================
 
+// Fetch resolves on HTTP errors. Keep the raw response available to direct callers,
+// but stop a batch before counting or continuing past a rejected write.
+function assertUploadSuccess(response: CanvasApiResponse, operation: string): void {
+  if (response.status < 200 || response.status >= 300) {
+    throw new Error(`${operation} failed (HTTP ${response.status})`);
+  }
+}
+
 /**
  * Batch upload with progress tracking
  */
@@ -466,19 +478,22 @@ export async function uploadCourseWithProgress(
     // Upload modules
     for (const module of courseData.modules) {
       onProgress?.({ current: current++, total, status: `Creating module: ${module.name}` });
-      await client.createModule(courseId, module);
+      const created = await client.createModule(courseId, module);
+      assertUploadSuccess(created, `Create module "${module.name}"`);
     }
 
     // Upload assignments
     for (const assignment of courseData.assignments) {
       onProgress?.({ current: current++, total, status: `Creating assignment: ${assignment.name}` });
-      await client.createAssignment(courseId, assignment);
+      const created = await client.createAssignment(courseId, assignment);
+      assertUploadSuccess(created, `Create assignment "${assignment.name}"`);
     }
 
     // Upload pages
     for (const page of courseData.pages) {
       onProgress?.({ current: current++, total, status: `Creating page: ${page.title}` });
-      await client.createPage(courseId, page);
+      const created = await client.createPage(courseId, page);
+      assertUploadSuccess(created, `Create page "${page.title}"`);
     }
 
     onProgress?.({ current: total, total, status: 'Upload complete' });
