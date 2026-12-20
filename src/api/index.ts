@@ -167,6 +167,31 @@ export class CanvasApiClient {
     return `${base}/api/v1${path}`;
   }
 
+  /** Follow Canvas's opaque next links, preserving order and the final response metadata. */
+  private async getCollection(path: string): Promise<CanvasApiResponse<unknown[]>> {
+    let page = new URL(this.buildUrl(path), globalThis.location?.href);
+    const origin = page.origin;
+    const seen = new Set<string>();
+    const items: unknown[] = [];
+
+    for (;;) {
+      page.hash = '';
+      if (page.origin !== origin || page.username || page.password || seen.has(page.href)) {
+        throw new Error('Invalid Canvas pagination link');
+      }
+      seen.add(page.href);
+      const response = await this.http.get<unknown[]>(page.href);
+      // Surface the failed response to direct callers instead of returning a partial list.
+      if (response.status < 200 || response.status >= 300) return response;
+      if (!Array.isArray(response.data)) throw new Error('Expected a Canvas collection');
+      items.push(...response.data);
+
+      const next = response.headers.link?.match(/<([^>]+)>\s*;\s*rel\s*=\s*(?:"next"|next)\s*(?:[,;]|$)/i);
+      if (!next) return { ...response, data: items };
+      page = new URL(next[1], page);
+    }
+  }
+
   /**
    * Get course by ID
    *
@@ -198,7 +223,7 @@ export class CanvasApiClient {
    * @returns List of modules
    */
   async getModules(courseId: string | number): Promise<CanvasApiResponse<unknown[]>> {
-    return this.http.get(this.buildUrl(`/courses/${courseId}/modules`));
+    return this.getCollection(`/courses/${courseId}/modules`);
   }
 
   /**
@@ -227,7 +252,7 @@ export class CanvasApiClient {
    * @returns List of assignments
    */
   async getAssignments(courseId: string | number): Promise<CanvasApiResponse<unknown[]>> {
-    return this.http.get(this.buildUrl(`/courses/${courseId}/assignments`));
+    return this.getCollection(`/courses/${courseId}/assignments`);
   }
 
   /**
@@ -278,7 +303,7 @@ export class CanvasApiClient {
    * @returns List of pages
    */
   async getPages(courseId: string | number): Promise<CanvasApiResponse<unknown[]>> {
-    return this.http.get(this.buildUrl(`/courses/${courseId}/pages`));
+    return this.getCollection(`/courses/${courseId}/pages`);
   }
 
   /**
@@ -433,6 +458,12 @@ export class CanvasApiClient {
       this.getAssignments(courseId),
       this.getPages(courseId),
     ]);
+
+    for (const [resource, response] of Object.entries({ course, modules, assignments, pages })) {
+      if (response.status < 200 || response.status >= 300) {
+        throw new Error(`Canvas ${resource} export failed (HTTP ${response.status})`);
+      }
+    }
 
     return {
       course: course.data as any,
